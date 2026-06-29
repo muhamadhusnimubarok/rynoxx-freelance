@@ -6,15 +6,12 @@ export default function App() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  
-  const [currentPage, setCurrentPage] = useState('home'); 
+
+  const [currentPage, setCurrentPage] = useState('home');
   const [selectedCategory, setSelectedCategory] = useState('');
 
   useEffect(() => {
-    // ID Spreadsheet lu diambil dari link publik asli lu
-    const spreadsheetId = "1sSsgDjX8RDWMFNDgCJi-pikciuf9XBGn_VVvhg-0mRKR5ckd9sHGxLA3uo_X69PKjrGkpDDXsYJW60P"; 
-    
-    // Jalur sakti data instan Google Sheets (Format JSON)
+    const spreadsheetId = "1vSsgDjX8RDWMFNDgCJi-pikciuf9XBGn_VVvhg-0mRKR5ckd9sHGxLA3uo_X69PKjrGkpDDXsYJW60P";
     const googleSheetsJsonUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:json`;
 
     fetch(googleSheetsJsonUrl)
@@ -23,11 +20,11 @@ export default function App() {
         // Bersihkan pembungkus fungsi bawaan Google API agar didapat JSON murni
         const r = data.match(/google\.visualization\.Query\.setResponse\(([\s\S\s]*)\);/);
         if (!r) return;
-        
+
         const obj = JSON.parse(r[1]);
         const table = obj.table;
         const rows = table.rows;
-        
+
         // Baca nama kolom dari baris ke-1 otomatis, spasi diganti underscore (_)
         const columns = table.cols.map(col => col.label?.toLowerCase().trim().replace(/\s+/g, '_') || '');
 
@@ -71,7 +68,7 @@ export default function App() {
   const navigateToCategory = (categoryName) => {
     setSelectedCategory(categoryName);
     setCurrentPage('products');
-    
+
     const newUrl = `${window.location.pathname}?kategori=${encodeURIComponent(categoryName)}`;
     window.history.pushState({}, '', newUrl);
   };
@@ -79,7 +76,7 @@ export default function App() {
   const navigateToHome = () => {
     setSelectedCategory('');
     setCurrentPage('home');
-    
+
     window.history.pushState({}, '', window.location.pathname);
   };
 
@@ -96,10 +93,10 @@ export default function App() {
       {currentPage === 'home' ? (
         <Home categories={categories} onSelectCategory={navigateToCategory} />
       ) : (
-        <ProductList 
-          category={selectedCategory} 
-          products={products.filter(p => p.kategori === selectedCategory)} 
-          onBack={navigateToHome} 
+        <ProductList
+          category={selectedCategory}
+          products={products.filter(p => p.kategori === selectedCategory)}
+          onBack={navigateToHome}
         />
       )}
     </div>
