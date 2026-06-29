@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import Papa from 'papaparse';
 import Home from './pages/Home';
 import ProductList from './pages/ProductList';
 
@@ -12,18 +11,47 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('');
 
   useEffect(() => {
-    const googleSheetsCsvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSsgDjX8RDWMFNDgCJi-pikciuf9XBGn_VVvhg-0mRKR5ckd9sHGxLA3uo_X69PKjrGkpDDXsYJW60P/pub?output=csv";
+    // ID Spreadsheet lu diambil dari link publik asli lu
+    const spreadsheetId = "1sSsgDjX8RDWMFNDgCJi-pikciuf9XBGn_VVvhg-0mRKR5ckd9sHGxLA3uo_X69PKjrGkpDDXsYJW60P"; 
+    
+    // Jalur sakti data instan Google Sheets (Format JSON)
+    const googleSheetsJsonUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:json`;
 
-    Papa.parse(googleSheetsCsvUrl, {
-      download: true,
-      header: true,
-      complete: (results) => {
-        const cleanData = results.data.filter(item => item.id);
+    fetch(googleSheetsJsonUrl)
+      .then(res => res.text())
+      .then(data => {
+        // Bersihkan pembungkus fungsi bawaan Google API agar didapat JSON murni
+        const r = data.match(/google\.visualization\.Query\.setResponse\(([\s\S\s]*)\);/);
+        if (!r) return;
+        
+        const obj = JSON.parse(r[1]);
+        const table = obj.table;
+        const rows = table.rows;
+        
+        // Baca nama kolom dari baris ke-1 otomatis, spasi diganti underscore (_)
+        const columns = table.cols.map(col => col.label?.toLowerCase().trim().replace(/\s+/g, '_') || '');
+
+        // Mapping baris spreadsheet menjadi array of object
+        const cleanData = rows.map((row, index) => {
+          const item = {};
+          row.c.forEach((cell, i) => {
+            const columnName = columns[i];
+            if (columnName) {
+              // Jika cell ada nilainya, ambil value 'v'-nya. Jika kosong, beri string kosong.
+              item[columnName] = cell ? (cell.v !== null ? String(cell.v) : '') : '';
+            }
+          });
+          // Jaga-jaga kalau kolom 'id' kosong di sheets, kita auto-generate pakai index
+          if (!item.id) item.id = String(index + 1);
+          return item;
+        }).filter(item => item.nama_produk); // Validasi: Hanya ambil baris yang ada nama produknya
+
+        const uniqueCategories = [...new Set(cleanData.map(item => item.kategori).filter(Boolean))];
+
         setProducts(cleanData);
-
-        const uniqueCategories = [...new Set(cleanData.map(item => item.kategori))];
         setCategories(uniqueCategories);
 
+        // Ambil parameter URL "?kategori=" saat pertama kali load web
         const queryParams = new URLSearchParams(window.location.search);
         const categoryParam = queryParams.get('kategori');
 
@@ -33,12 +61,11 @@ export default function App() {
         }
 
         setLoading(false);
-      },
-      error: (error) => {
-        console.error("Gagal memuat data dari Google Sheets:", error);
+      })
+      .catch(error => {
+        console.error("Gagal memuat data instan dari Google Sheets:", error);
         setLoading(false);
-      }
-    });
+      });
   }, []);
 
   const navigateToCategory = (categoryName) => {
