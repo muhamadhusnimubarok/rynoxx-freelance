@@ -11,7 +11,7 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('');
 
   useEffect(() => {
-    const spreadsheetId = "1vSsgDjX8RDWMFNDgCJi-pikciuf9XBGn_VVvhg-0mRKR5ckd9sHGxLA3uo_X69PKjrGkpDDXsYJW60P";
+    const spreadsheetId = "1-UiNQBRtM0VklQooflbtgF3gR450aqL2MOUaeaPrtV0";
     const googleSheetsJsonUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:json`;
 
     fetch(googleSheetsJsonUrl)
